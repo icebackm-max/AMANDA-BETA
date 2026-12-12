@@ -87,8 +87,10 @@ async function start() {
     markOnlineOnConnect: false, syncFullHistory: false,
     generateHighQualityLinkPreview: false
   });
-  activeSocket = sock;\n  sock.ev.on('creds.update', saveCreds);
-  sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {\n    if (connection) connectionState = connection;\n    if (qr) { try { lastQr = await QRCode.toDataURL(qr); } catch {} }\n    if (connection === 'open') { lastQr = ''; lastPairingCode = ''; lastError = ''; connectedUser = sock.user?.id?.split(':')[0] || ''; }
+  activeSocket = sock;
+  sock.ev.on('creds.update', saveCreds);
+  sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
+    if (connection) connectionState = connection;\n    if (qr) { try { lastQr = await QRCode.toDataURL(qr); } catch {} }\n    if (connection === 'open') { lastQr = ''; lastPairingCode = ''; lastError = ''; connectedUser = sock.user?.id?.split(':')[0] || ''; }
     if (qr && !pairingNumber) {
       console.log('\nScan QR: WhatsApp → Linked devices → Link a device\n');
       qrcode.generate(qr, { small: true });
@@ -98,7 +100,8 @@ async function start() {
       console.log('✅ ICEBACK WHATSAPP AI connected.');
     }
     if (connection === 'close' && !stopping) {
-      connectedUser = '';\n      const code = lastDisconnect?.error?.output?.statusCode;\n      lastError = lastDisconnect?.error?.message || 'WhatsApp connection closed';
+      connectedUser = '';
+      const code = lastDisconnect?.error?.output?.statusCode;\n      lastError = lastDisconnect?.error?.message || 'WhatsApp connection closed';
       if (code === DisconnectReason.loggedOut) {
         console.error('WhatsApp session logged out. Remove the saved auth folder only if you intend to pair again.');
         return;
