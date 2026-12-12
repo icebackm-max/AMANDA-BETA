@@ -1,10 +1,11 @@
 services:
-  - type: worker
+  - type: web
     name: amanda-beta-whatsapp
     runtime: node
     plan: starter
     buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /health
     disk:
       name: amanda-beta-whatsapp-auth
       mountPath: /var/data
@@ -20,3 +21,5 @@ services:
         value: ICEBACK MASTER TECH
       - key: OWNER_NUMBER
         value: "263788377887"
+      - key: DASHBOARD_TOKEN
+        generateValue: true
