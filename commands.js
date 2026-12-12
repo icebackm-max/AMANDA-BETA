@@ -2,11 +2,11 @@ import crypto from 'node:crypto';
 
 export const PREFIX = process.env.PREFIX || '!';
 export const OWNER_NAME = process.env.OWNER_NAME || 'ICEBACK MASTER TECH';
-export const OWNER_NUMBER = (process.env.OWNER_NUMBER || '263788377887').replace(/\\D/g, '');
+export const OWNER_NUMBER = (process.env.OWNER_NUMBER || '263788377887').replace(/\D/g, '');
 const commands = new Map();
 const definitions = [];
 const add = (names, category, description, usage, run) => {
-  const aliases = names.split(/\\s+/);
+  const aliases = names.split(/\s+/);
   const item = { name: aliases[0], aliases, category, description, usage, run };
   definitions.push(item);
   for (const alias of aliases) commands.set(alias.toLowerCase(), item);
@@ -14,7 +14,7 @@ const add = (names, category, description, usage, run) => {
 const pick = list => list[crypto.randomInt(list.length)];
 const mentioned = msg => msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
 const senderOf = msg => msg.key.participant || msg.key.remoteJid;
-const isOwner = msg => senderOf(msg).split('@')[0].replace(/\\D/g, '') === OWNER_NUMBER;
+const isOwner = msg => senderOf(msg).split('@')[0].replace(/\D/g, '') === OWNER_NUMBER;
 
 async function metadata(sock, chat) { return sock.groupMetadata(chat); }
 async function adminContext(ctx) {
@@ -57,14 +57,14 @@ function menuText() {
   lines.push('Commands: ' + definitions.length);
   lines.push('Support: wa.me/' + OWNER_NUMBER);
   lines.push('ICEBACK MASTER TECH © 2027');
-  return lines.join('\\n');
+  return lines.join('\n');
 }
 
 add('menu help commands', 'MENU', 'Show all commands', '!menu', async ({ reply }) => reply(menuText()));
 add('ping', 'GENERAL', 'Check response speed', '!ping', async ({ reply, started }) => reply('🏓 Pong • ' + (Date.now() - started) + ' ms'));
 add('alive', 'GENERAL', 'Check bot connection', '!alive', async ({ reply, sock }) => reply('✅ ICEBACK is online. ' + (sock.user?.id ? 'WhatsApp connected.' : 'Connecting…')));
-add('about', 'GENERAL', 'About this bot', '!about', async ({ reply }) => reply('❄️ ICEBACK WHATSAPP AI\\nA modular WhatsApp assistant by ' + OWNER_NAME + '.'));
-add('owner', 'GENERAL', 'Show owner contact', '!owner', async ({ reply }) => reply('👑 ' + OWNER_NAME + '\\n☎️ wa.me/' + OWNER_NUMBER));
+add('about', 'GENERAL', 'About this bot', '!about', async ({ reply }) => reply('❄️ ICEBACK WHATSAPP AI\nA modular WhatsApp assistant by ' + OWNER_NAME + '.'));
+add('owner', 'GENERAL', 'Show owner contact', '!owner', async ({ reply }) => reply('👑 ' + OWNER_NAME + '\n☎️ wa.me/' + OWNER_NUMBER));
 add('uptime', 'GENERAL', 'Show running time', '!uptime', async ({ reply }) => {
   const s = Math.floor(process.uptime());
   reply('⏱️ ' + Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm ' + s % 60 + 's');
@@ -85,7 +85,7 @@ add('flip', 'FUN', 'Flip a coin', '!flip', async ({ reply }) => reply(crypto.ran
 add('ai ask', 'AI', 'Ask AMANDA AI (requires AI_API_KEY and AI_MODEL)', '!ai explain JavaScript', async ({ reply, text }) => {
   if (!text) return reply('Usage: ' + PREFIX + 'ai your question');
   if (!process.env.AI_API_KEY || !process.env.AI_MODEL) return reply('AMANDA AI is not configured. Add AI_API_KEY and AI_MODEL to Render environment variables.');
-  const base = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\\/+$/, '');
+  const base = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
   const response = await fetch(base + '/chat/completions', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + process.env.AI_API_KEY, 'Content-Type': 'application/json' },
@@ -102,24 +102,24 @@ add('ai ask', 'AI', 'Ask AMANDA AI (requires AI_API_KEY and AI_MODEL)', '!ai exp
 add('song play music', 'MUSIC', 'Find songs using legal music services', '!song artist - title', async ({ reply, text }) => {
   if (!text) return reply('Usage: ' + PREFIX + 'song artist - title');
   const q = encodeURIComponent(text);
-  await reply('🎵 Music search for: ' + text + '\\nYouTube: https://www.youtube.com/results?search_query=' + q + '\\nSpotify: https://open.spotify.com/search/' + q + '\\nUse the provider’s official download/offline options where licensed. I cannot provide unauthorized copyrighted downloads.');
+  await reply('🎵 Music search for: ' + text + '\nYouTube: https://www.youtube.com/results?search_query=' + q + '\nSpotify: https://open.spotify.com/search/' + q + '\nUse the provider’s official download/offline options where licensed. I cannot provide unauthorized copyrighted downloads.');
 });
 add('groupinfo', 'GROUP', 'Show group details', '!groupinfo', async ({ sock, chat, isGroup, reply }) => {
   if (!isGroup) return reply('This command only works in groups.');
   const g = await metadata(sock, chat);
-  await reply('👥 ' + g.subject + '\\nMembers: ' + g.participants.length + '\\nDescription: ' + (g.desc || 'Not set'));
+  await reply('👥 ' + g.subject + '\nMembers: ' + g.participants.length + '\nDescription: ' + (g.desc || 'Not set'));
 });
 add('admins', 'GROUP', 'List group admins', '!admins', async ({ sock, chat, isGroup }) => {
   if (!isGroup) return;
   const g = await metadata(sock, chat);
   const admins = g.participants.filter(p => p.admin);
-  await sock.sendMessage(chat, { text: '👑 GROUP ADMINS\\n' + admins.map(p => '• @' + p.id.split('@')[0]).join('\\n'), mentions: admins.map(p => p.id) });
+  await sock.sendMessage(chat, { text: '👑 GROUP ADMINS\n' + admins.map(p => '• @' + p.id.split('@')[0]).join('\n'), mentions: admins.map(p => p.id) });
 });
 add('tagall', 'GROUP', 'Mention all members (admin only)', '!tagall announcement', async ctx => {
   if (!(await adminContext(ctx))) return;
   const g = await metadata(ctx.sock, ctx.chat);
   const ids = g.participants.map(p => p.id);
-  await ctx.sock.sendMessage(ctx.chat, { text: (ctx.text || '📢 Attention everyone') + '\\n\\n' + ids.map(id => '• @' + id.split('@')[0]).join('\\n'), mentions: ids });
+  await ctx.sock.sendMessage(ctx.chat, { text: (ctx.text || '📢 Attention everyone') + '\n\n' + ids.map(id => '• @' + id.split('@')[0]).join('\n'), mentions: ids });
 });
 for (const [name, action] of [['kick', 'remove'], ['promote', 'promote'], ['demote', 'demote']]) {
   add(name, 'GROUP', action + ' a mentioned member (admin only)', PREFIX + name + ' @member', async ctx => {
@@ -140,7 +140,7 @@ add('random', 'TOOLS', 'Generate a random number', '!random 1 100', async ({ rep
 add('upper', 'TEXT', 'Uppercase text', '!upper hello', async ({ reply, text }) => reply(text ? text.toUpperCase() : 'Add some text.'));
 add('lower', 'TEXT', 'Lowercase text', '!lower HELLO', async ({ reply, text }) => reply(text ? text.toLowerCase() : 'Add some text.'));
 add('reverse', 'TEXT', 'Reverse text', '!reverse hello', async ({ reply, text }) => reply([...text].reverse().join('')));
-add('wordcount', 'TEXT', 'Count words', '!wordcount hello world', async ({ reply, text }) => reply('Words: ' + (text.trim() ? text.trim().split(/\\s+/).length : 0)));
+add('wordcount', 'TEXT', 'Count words', '!wordcount hello world', async ({ reply, text }) => reply('Words: ' + (text.trim() ? text.trim().split(/\s+/).length : 0)));
 
 export function getCommand(name) { return commands.get(String(name).toLowerCase()); }
 export function getCommandList() { return definitions; }
