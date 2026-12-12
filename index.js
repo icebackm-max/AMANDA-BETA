@@ -94,7 +94,8 @@ async function start() {
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
     if (connection) connectionState = connection;
-    if (qr) { try { lastQr = await QRCode.toDataURL(qr); } catch {} }\n    if (connection === 'open') { lastQr = ''; lastPairingCode = ''; lastError = ''; connectedUser = sock.user?.id?.split(':')[0] || ''; }
+    if (qr) { try { lastQr = await QRCode.toDataURL(qr); } catch {} }
+    if (connection === 'open') { lastQr = ''; lastPairingCode = ''; lastError = ''; connectedUser = sock.user?.id?.split(':')[0] || ''; }
     if (qr && !pairingNumber) {
       console.log('\nScan QR: WhatsApp → Linked devices → Link a device\n');
       qrcode.generate(qr, { small: true });
