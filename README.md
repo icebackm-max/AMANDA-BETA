@@ -1,34 +1,38 @@
 # ICEBACK WHATSAPP AI — AMANDA-BETA
 
-A modular WhatsApp assistant owned by **ICEBACK MASTER TECH**. Built with Node.js 20+ and Baileys, intended for a Render Background Worker with persistent authentication storage.
+Premium-style WhatsApp assistant owned by **ICEBACK MASTER TECH** (+263 788 377 887), built with Node.js 22, Baileys and Render.
 
-## Features in this release
-- QR pairing by default; optional phone-number pairing code.
-- Persistent multi-file authentication on Render disk.
-- Reconnect handling, command router and categorized text menu.
-- General, fun, text, tools, group administration and optional AMANDA AI commands.
-- Owner identity configured for +263 788 377 887.
-- GitHub Actions syntax checks and Node test runner.
+## Implemented features
+- QR pairing and optional phone-number pairing code.
+- Persistent WhatsApp session and JSON group settings on a Render disk.
+- Automatic reconnect handling and command routing.
+- Categorized branded menu and command help.
+- AMANDA AI integration through an OpenAI-compatible chat-completions endpoint.
+- Group admin tools: promote, demote, remove, tag all, group info, admins, close/open, invite/revoke, rename/description, polls and warnings.
+- Anti-link and welcome toggles with persisted settings.
+- Image-to-sticker and sticker-to-PNG conversion.
+- Weather, dictionary lookup, calculator, text tools, games, reactions and more.
+- Licensed music search links (not unauthorized copyrighted downloads).
+- Owner-only block/unblock controls. Remote code execution and bulk broadcast are intentionally disabled.
 
 ## Commands
-Use `!menu` to see the live command list. Current commands include:
-`menu`, `ping`, `alive`, `about`, `owner`, `uptime`, `time`, `joke`, `quote`, `dice`, `flip`, `ai`, `song`, `groupinfo`, `admins`, `tagall`, `kick`, `promote`, `demote`, `uuid`, `random`, `upper`, `lower`, `reverse`, `wordcount`.
+Use `!menu` to display the full current command list and `!helpme command` for usage. Prefix defaults to `!`.
 
-The `!song` command opens music search links. It does not bypass copyright, DRM or paid-download restrictions. Sticker conversion is not enabled yet; the command says so rather than pretending to work.
-
-## Local setup
-1. Install Node.js 20 or newer.
-2. Copy `.env.example` to `.env` and edit optional settings.
+## Local run
+1. Install Node.js 22.
+2. Copy `.env.example` to `.env`.
 3. Run `npm install`.
-4. Run `npm run check && npm test`.
-5. Run `npm start` and scan the QR with WhatsApp → Linked devices → Link a device.
+4. Run `npm run check` and `npm test`.
+5. Run `npm start`; scan the QR in WhatsApp → Linked devices → Link a device.
 
-For pairing code mode, set `PAIRING_NUMBER` to the WhatsApp number in international format without + or spaces. Do not set it if you prefer QR pairing.
+For pairing-code mode, set `PAIRING_NUMBER` to your international number without punctuation. Otherwise leave it blank for QR pairing. Never share pairing codes or the `auth/` folder.
 
 ## Render deployment
-Create a **Background Worker** from this repository and deploy its `render.yaml` Blueprint. Keep the persistent disk mounted at `/var/data`. Pair using the QR or pairing code in worker logs. Never remove the disk while you need the session.
+Deploy this repository as a **Background Worker** using `render.yaml`. The Blueprint defines a persistent disk mounted at `/var/data`; authentication and group settings are stored there. A persistent disk and paid worker plan may require a Render payment method. Do not remove the disk if you want to retain the linked WhatsApp session.
 
-Optional AI environment variables: `AI_API_KEY`, `AI_MODEL`, and optionally `AI_BASE_URL`. Keep secrets in Render Environment, never in GitHub.
+Optional Render environment variables: `AI_API_KEY` (secret), `AI_MODEL`, `AI_BASE_URL` (defaults to OpenAI-compatible `https://api.openai.com/v1`), and `PAIRING_NUMBER`. Keep secrets in Render Environment, never in GitHub.
 
-## Important
-Baileys is an unofficial WhatsApp Web client, not the official WhatsApp Business Platform. Compatibility and account access can change. Use responsibly, obtain consent, avoid spam/bulk unsolicited messages, and follow WhatsApp terms. Do not share pairing codes or auth files. A successful source-code check is not a guarantee of error-free production operation; test pairing and commands on a private test account/group before launch.
+## Notes and limitations
+Baileys is an unofficial WhatsApp Web client, not the official WhatsApp Business Platform. WhatsApp compatibility and account access can change. Use a dedicated test account, obtain consent, avoid spam, and follow WhatsApp terms. Group actions require the bot to be a group admin. Anti-link deletes links from non-admin members only when the bot is an admin. Sticker conversion supports image messages and requires the worker's native image-processing dependency.
+
+The code and automated checks do not guarantee that WhatsApp will permit a session or that external AI/weather/dictionary services will always be available. Test pairing, group permissions and integrations on a private test group before wider use.
