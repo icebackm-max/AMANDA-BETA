@@ -1,8 +1,23 @@
 import 'dotenv/config';
+import { createServer } from 'node:http';
 import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import qrcode from 'qrcode-terminal';
 import { PREFIX, getCommand, getGroupSettings, isOwnerMessage } from './commands.js';
+
+
+const healthServer = createServer((req, res) => {
+  if (req.url === '/health' || req.url === '/') {
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: true, service: 'AMANDA-BETA', status: 'running' }));
+    return;
+  }
+  res.writeHead(404, { 'content-type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify({ ok: false, error: 'not_found' }));
+});
+healthServer.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => {
+  console.log('AMANDA-BETA health endpoint ready.');
+});
 
 const logger = pino({ level: process.env.LOG_LEVEL || 'silent' });
 const authDir = process.env.AUTH_DIR || './auth';
