@@ -1,0 +1,83 @@
+import 'dotenv/config';
+import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeysockets/baileys';
+import pino from 'pino';
+import qrcode from 'qrcode-terminal';
+import { PREFIX, getCommand } from './commands.js';
+
+const logger = pino({ level: process.env.LOG_LEVEL || 'silent' });
+const authDir = process.env.AUTH_DIR || './auth';
+const pairingNumber = (process.env.PAIRING_NUMBER || '').replace(/\\D/g, '');
+let retryTimer;
+let stopping = false;
+let pairingRequested = false;
+
+function messageText(message = {}) {
+  const m = message.ephemeralMessage?.message || message.viewOnceMessage?.message || message.viewOnceMessageV2?.message || message;
+  return m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || m.videoMessage?.caption || m.documentMessage?.caption || m.buttonsResponseMessage?.selectedButtonId || m.listResponseMessage?.singleSelectReply?.selectedRowId || '';
+}
+
+async function start() {
+  const { state, saveCreds } = await useMultiFileAuthState(authDir);
+  const sock = makeWASocket({
+    auth: state, logger, printQRInTerminal: false,
+    browser: ['ICEBACK WHATSAPP AI', 'Chrome', '2.0.0'],
+    markOnlineOnConnect: false, syncFullHistory: false,
+    generateHighQualityLinkPreview: false
+  });
+  sock.ev.on('creds.update', saveCreds);
+  sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
+    if (qr && !pairingNumber) {
+      console.log('\\nScan QR: WhatsApp → Linked devices → Link a device\\n');
+      qrcode.generate(qr, { small: true });
+    }
+    if (pairingNumber && !state.creds.registered && !pairingRequested) {
+      pairingRequested = true;
+      try {
+        const code = await sock.requestPairingCode(pairingNumber);
+        console.log('WhatsApp pairing code: ' + code);
+        console.log('Enter it on the phone: Linked devices → Link with phone number instead.');
+      } catch (error) {
+        pairingRequested = false;
+        console.error('Pairing code request failed:', error.message);
+      }
+    }
+    if (connection === 'open') console.log('✅ ICEBACK WHATSAPP AI connected.');
+    if (connection === 'close' && !stopping) {
+      const code = lastDisconnect?.error?.output?.statusCode;
+      if (code === DisconnectReason.loggedOut) {
+        console.error('WhatsApp session logged out. Clear the saved auth folder and pair again.');
+        return;
+      }
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => start().catch(err => console.error('Reconnect failed:', err)), 4000);
+    }
+  });
+  sock.ev.on('messages.upsert', async ({ messages, type }) => {
+    if (type !== 'notify') return;
+    for (const msg of messages) {
+      if (!msg.message || msg.key.fromMe) continue;
+      const chat = msg.key.remoteJid;
+      if (!chat || chat === 'status@broadcast' || chat.endsWith('@newsletter')) continue;
+      const body = messageText(msg.message).trim();
+      if (!body.startsWith(PREFIX)) continue;
+      const [rawName, ...args] = body.slice(PREFIX.length).trim().split(/\\s+/);
+      if (!rawName) continue;
+      const command = getCommand(rawName);
+      const reply = value => sock.sendMessage(chat, { text: String(value) }, { quoted: msg });
+      if (!command) { await reply('Unknown command. Send ' + PREFIX + 'menu.'); continue; }
+      try {
+        await command.run({ sock, msg, chat, args, text: args.join(' '), reply, started: Date.now(), isGroup: chat.endsWith('@g.us') });
+      } catch (error) {
+        console.error('Command ' + rawName + ' failed:', error);
+        await reply('⚠️ Command failed. Please try again later.');
+      }
+    }
+  });
+}
+
+process.on('unhandledRejection', error => console.error('Unhandled rejection:', error));
+process.on('uncaughtException', error => { console.error('Uncaught exception:', error); });
+for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => {
+  stopping = true; clearTimeout(retryTimer); process.exit(0);
+});
+start().catch(error => { console.error('Startup failed:', error); process.exit(1); });
