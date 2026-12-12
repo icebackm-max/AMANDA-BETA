@@ -38,7 +38,7 @@ input,button{width:100%;padding:14px 15px;border-radius:12px;border:1px solid va
 <div class="foot">AMANDA AI • Built by ICEBACK MASTER TECH • Keep your pairing code and access token secret.</div></main>
 <script>
 const $=id=>document.getElementById(id);
-async function refresh(){try{const r=await fetch('/api/status');const d=await r.json();$('state').textContent=d.state==='open'?'WhatsApp Connected':d.state==='close'?'Disconnected':'Waiting for WhatsApp';$('dot').style.background=d.state==='open'?'#4ade80':d.state==='close'?'#fb7185':'#fbbf24';$('detail').textContent=d.user?'Linked as '+d.user:(d.error||'Worker is online. Generate a pairing code to link your device.');if(d.qr){$('qr').src=d.qr;$('qr').classList.remove('hidden');$('qrmsg').textContent='Scan this QR from WhatsApp linked devices.';}if(d.code)$('code').textContent=d.code;}catch(e){$('state').textContent='Dashboard connection unavailable';}}
+async function refresh(){try{const r=await fetch('/api/status',{headers:{'authorization':'Bearer '+$('token').value}});const d=await r.json();$('state').textContent=d.state==='open'?'WhatsApp Connected':d.state==='close'?'Disconnected':'Waiting for WhatsApp';$('dot').style.background=d.state==='open'?'#4ade80':d.state==='close'?'#fb7185':'#fbbf24';$('detail').textContent=d.user?'Linked as '+d.user:(d.error||'Worker is online. Generate a pairing code to link your device.');if(d.qr){$('qr').src=d.qr;$('qr').classList.remove('hidden');$('qrmsg').textContent='Scan this QR from WhatsApp linked devices.';}if(d.code)$('code').textContent=d.code;}catch(e){$('state').textContent='Dashboard connection unavailable';}}
 async function pair(){const btn=$('pair');btn.disabled=true;$('pairmsg').textContent='Requesting a secure pairing code…';$('code').textContent='•••• ••••';try{const r=await fetch('/api/pair',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+$('token').value},body:JSON.stringify({phone:$('phone').value})});const d=await r.json();if(!r.ok)throw Error(d.error||'Pairing request failed');$('code').textContent=d.code;$('pairmsg').textContent='Enter this code on your phone under Linked devices → Link with phone number instead.';}catch(e){$('pairmsg').textContent=e.message;}finally{btn.disabled=false;refresh();}}
 refresh();setInterval(refresh,4000);
 </script></body></html>`;
@@ -47,7 +47,10 @@ const healthServer = createServer(async (req, res) => {
   const send = (status, data, type='application/json; charset=utf-8') => { res.writeHead(status, {'content-type':type,'cache-control':'no-store'}); res.end(type.startsWith('text/html') ? data : JSON.stringify(data)); };
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/dashboard')) return send(200, dashboard, 'text/html; charset=utf-8');
   if (req.method === 'GET' && url.pathname === '/health') return send(200,{ok:true,service:'AMANDA-BETA',status:'running'});
-  if (req.method === 'GET' && url.pathname === '/api/status') return send(200,{ok:true,state:connectionState,user:connectedUser,code:lastPairingCode,qr:lastQr,error:lastError});
+  if (req.method === 'GET' && url.pathname === '/api/status') {
+    const authorized = dashboardToken && safeEqual((req.headers.authorization || '').replace(/^Bearer\\s+/i,''), dashboardToken);
+    return send(200,{ok:true,state:connectionState,user:connectedUser,code:authorized?lastPairingCode:'',qr:authorized?lastQr:'',error:lastError});
+  }
   if (req.method === 'POST' && url.pathname === '/api/pair') {
     if (!dashboardToken || !safeEqual((req.headers.authorization || '').replace(/^Bearer\s+/i,''), dashboardToken)) return send(401,{error:'Dashboard token is missing or incorrect.'});
     let raw=''; for await (const chunk of req) { raw+=chunk; if(raw.length>2048) return send(413,{error:'Request too large.'}); }
