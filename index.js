@@ -6,7 +6,7 @@ import { PREFIX, getCommand, getGroupSettings, isOwnerMessage } from './commands
 
 const logger = pino({ level: process.env.LOG_LEVEL || 'silent' });
 const authDir = process.env.AUTH_DIR || './auth';
-const pairingNumber = (process.env.PAIRING_NUMBER || '').replace(/\\D/g, '');
+const pairingNumber = (process.env.PAIRING_NUMBER || '').replace(/\D/g, '');
 let retryTimer;
 let stopping = false;
 let pairingRequested = false;
@@ -16,7 +16,7 @@ function messageText(message = {}) {
   const m = message.ephemeralMessage?.message || message.viewOnceMessage?.message || message.viewOnceMessageV2?.message || message;
   return m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || m.videoMessage?.caption || m.documentMessage?.caption || m.buttonsResponseMessage?.selectedButtonId || m.listResponseMessage?.singleSelectReply?.selectedRowId || '';
 }
-function isLink(text) { return /(?:https?:\\/\\/|www\\.|chat\\.whatsapp\\.com\\/|wa\\.me\\/)/i.test(text); }
+function isLink(text) { return /(?:https?:\/\/|www\.|chat\.whatsapp\.com\/|wa\.me\/)/i.test(text); }
 
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState(authDir);
@@ -29,7 +29,7 @@ async function start() {
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
     if (qr && !pairingNumber) {
-      console.log('\\nScan QR: WhatsApp → Linked devices → Link a device\\n');
+      console.log('\nScan QR: WhatsApp → Linked devices → Link a device\n');
       qrcode.generate(qr, { small: true });
     }
     if (pairingNumber && !state.creds.registered && !pairingRequested && connection !== 'close') {
@@ -71,7 +71,7 @@ async function start() {
       const metadata = await sock.groupMetadata(update.id);
       for (const participant of update.participants) {
         await sock.sendMessage(update.id, {
-          text: '👋 Welcome @' + participant.split('@')[0] + '!\\nYou are now part of *' + metadata.subject + '*.',
+          text: '👋 Welcome @' + participant.split('@')[0] + '!\nYou are now part of *' + metadata.subject + '*.',
           mentions: [participant]
         });
       }
@@ -103,7 +103,7 @@ async function start() {
       }
 
       if (!body.startsWith(PREFIX)) continue;
-      const [rawName, ...args] = body.slice(PREFIX.length).trim().split(/\\s+/);
+      const [rawName, ...args] = body.slice(PREFIX.length).trim().split(/\s+/);
       if (!rawName) continue;
       const command = getCommand(rawName);
       const reply = value => sock.sendMessage(chat, { text: String(value) }, { quoted: msg });
