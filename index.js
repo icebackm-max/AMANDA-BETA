@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { createServer } from 'node:http';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import QRCode from 'qrcode';
 import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeysockets/baileys';
 import pino from 'pino';
@@ -49,10 +49,10 @@ const healthServer = createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/health') return send(200,{ok:true,service:'AMANDA-BETA',status:'running'});
   if (req.method === 'GET' && url.pathname === '/api/status') return send(200,{ok:true,state:connectionState,user:connectedUser,code:lastPairingCode,qr:lastQr,error:lastError});
   if (req.method === 'POST' && url.pathname === '/api/pair') {
-    if (!dashboardToken || !safeEqual((req.headers.authorization || '').replace(/^Bearer\\s+/i,''), dashboardToken)) return send(401,{error:'Dashboard token is missing or incorrect.'});
+    if (!dashboardToken || !safeEqual((req.headers.authorization || '').replace(/^Bearer\s+/i,''), dashboardToken)) return send(401,{error:'Dashboard token is missing or incorrect.'});
     let raw=''; for await (const chunk of req) { raw+=chunk; if(raw.length>2048) return send(413,{error:'Request too large.'}); }
-    let phone=''; try { phone=String(JSON.parse(raw).phone||'').replace(/\\D/g,''); } catch { return send(400,{error:'Invalid request.'}); }
-    if(!/^\\d{8,15}$/.test(phone)) return send(400,{error:'Enter a valid international phone number using digits only.'});
+    let phone=''; try { phone=String(JSON.parse(raw).phone||'').replace(/\D/g,''); } catch { return send(400,{error:'Invalid request.'}); }
+    if(!/^\d{8,15}$/.test(phone)) return send(400,{error:'Enter a valid international phone number using digits only.'});
     if(!activeSocket || connectionState==='close') return send(503,{error:'WhatsApp is not ready yet. Wait for the worker to connect.'});
     if(activeSocket.user) return send(409,{error:'WhatsApp is already linked. Disconnect the session before pairing another number.'});
     if(pairingBusy) return send(429,{error:'A pairing request is already in progress.'});
@@ -67,7 +67,7 @@ healthServer.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => console.l
 
 const logger = pino({ level: process.env.LOG_LEVEL || 'silent' });
 const authDir = process.env.AUTH_DIR || './auth';
-const pairingNumber = (process.env.PAIRING_NUMBER || '').replace(/\D/g, '');
+const pairingNumber = ''; // Pairing is started from the secured dashboard.
 let retryTimer;
 let stopping = false;
 let pairingRequested = false;
@@ -90,7 +90,8 @@ async function start() {
   activeSocket = sock;
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
-    if (connection) connectionState = connection;\n    if (qr) { try { lastQr = await QRCode.toDataURL(qr); } catch {} }\n    if (connection === 'open') { lastQr = ''; lastPairingCode = ''; lastError = ''; connectedUser = sock.user?.id?.split(':')[0] || ''; }
+    if (connection) connectionState = connection;
+    if (qr) { try { lastQr = await QRCode.toDataURL(qr); } catch {} }\n    if (connection === 'open') { lastQr = ''; lastPairingCode = ''; lastError = ''; connectedUser = sock.user?.id?.split(':')[0] || ''; }
     if (qr && !pairingNumber) {
       console.log('\nScan QR: WhatsApp → Linked devices → Link a device\n');
       qrcode.generate(qr, { small: true });
@@ -101,7 +102,8 @@ async function start() {
     }
     if (connection === 'close' && !stopping) {
       connectedUser = '';
-      const code = lastDisconnect?.error?.output?.statusCode;\n      lastError = lastDisconnect?.error?.message || 'WhatsApp connection closed';
+      const code = lastDisconnect?.error?.output?.statusCode;
+      lastError = lastDisconnect?.error?.message || 'WhatsApp connection closed';
       if (code === DisconnectReason.loggedOut) {
         console.error('WhatsApp session logged out. Remove the saved auth folder only if you intend to pair again.');
         return;
