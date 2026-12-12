@@ -93,17 +93,6 @@ async function start() {
       console.log('\nScan QR: WhatsApp → Linked devices → Link a device\n');
       qrcode.generate(qr, { small: true });
     }
-    if (pairingNumber && !state.creds.registered && !pairingRequested && connection !== 'close') {
-      pairingRequested = true;
-      try {
-        const code = await sock.requestPairingCode(pairingNumber);
-        console.log('WhatsApp pairing code: ' + code);
-        console.log('Enter it on your phone: Linked devices → Link with phone number instead.');
-      } catch (error) {
-        pairingRequested = false;
-        console.error('Pairing code request failed:', error.message);
-      }
-    }
     if (connection === 'open') {
       reconnecting = false;
       console.log('✅ ICEBACK WHATSAPP AI connected.');
