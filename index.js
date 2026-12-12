@@ -6,7 +6,7 @@ import { PREFIX, getCommand } from './commands.js';
 
 const logger = pino({ level: process.env.LOG_LEVEL || 'silent' });
 const authDir = process.env.AUTH_DIR || './auth';
-const pairingNumber = (process.env.PAIRING_NUMBER || '').replace(/\\D/g, '');
+const pairingNumber = (process.env.PAIRING_NUMBER || '').replace(/\D/g, '');
 let retryTimer;
 let stopping = false;
 let pairingRequested = false;
@@ -27,7 +27,7 @@ async function start() {
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
     if (qr && !pairingNumber) {
-      console.log('\\nScan QR: WhatsApp → Linked devices → Link a device\\n');
+      console.log('\nScan QR: WhatsApp → Linked devices → Link a device\n');
       qrcode.generate(qr, { small: true });
     }
     if (pairingNumber && !state.creds.registered && !pairingRequested) {
@@ -60,7 +60,7 @@ async function start() {
       if (!chat || chat === 'status@broadcast' || chat.endsWith('@newsletter')) continue;
       const body = messageText(msg.message).trim();
       if (!body.startsWith(PREFIX)) continue;
-      const [rawName, ...args] = body.slice(PREFIX.length).trim().split(/\\s+/);
+      const [rawName, ...args] = body.slice(PREFIX.length).trim().split(/\s+/);
       if (!rawName) continue;
       const command = getCommand(rawName);
       const reply = value => sock.sendMessage(chat, { text: String(value) }, { quoted: msg });
