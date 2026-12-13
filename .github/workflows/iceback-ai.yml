@@ -1,0 +1,25 @@
+name: ICEBACK AI checks
+on:
+  pull_request:
+    paths:
+      - "iceback-ai/**"
+      - ".github/workflows/iceback-ai.yml"
+  push:
+    branches: [main]
+    paths:
+      - "iceback-ai/**"
+jobs:
+  node-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: iceback-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: iceback-ai/package-lock.json
+      - run: npm install
+      - run: npm run check
