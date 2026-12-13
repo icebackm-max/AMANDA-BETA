@@ -1,11 +1,11 @@
 import {sendText} from './meta.js';
-export async function activateSubscription(db,{waId,planCode,actor,providerReference=null}) {
+export async function activateSubscription(db,{paymentId,waId,planCode,actor}) {
   const client=await db.connect();
   try {
     await client.query('BEGIN');
     const plan=(await client.query('SELECT * FROM plans WHERE code=$1 AND active=true',[planCode])).rows[0];
     if(!plan || plan.code==='free') throw new Error('Unknown or non-paid plan');
-    const payment=(await client.query("SELECT * FROM payments WHERE wa_id=$1 AND plan_code=$2 AND status='pending' AND ($3::text IS NULL OR provider_reference=$3) ORDER BY id DESC LIMIT 1 FOR UPDATE",[waId,planCode,providerReference])).rows[0];
+    const payment=(await client.query("SELECT * FROM payments WHERE id=$1 AND wa_id=$2 AND plan_code=$3 AND status='pending' FOR UPDATE",[paymentId,waId,planCode])).rows[0];
     if(!payment) throw new Error('No matching pending payment. Create a pending payment record first.');
     const now=new Date();
     const expires=new Date(now.getTime()+plan.duration_days*86400000);
