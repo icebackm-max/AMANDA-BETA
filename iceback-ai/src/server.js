@@ -67,7 +67,10 @@ async function processInbound(waId,msg){
 function admin(req,res,next){
   const token=(req.get('authorization')||'').replace(/^Bearer\s+/i,'');
   const expected=process.env.ADMIN_API_TOKEN||'';
-  if(!expected || token.length!==expected.length || !timingSafeEqual(Buffer.from(token),Buffer.from(expected))) return res.status(401).json({error:'Unauthorized'});
+  const adminPhone=(req.get('x-admin-phone')||'').replace(/\\D/g,'');
+  const allowed=(process.env.ADMIN_NUMBERS||'').split(',').map(x=>x.replace(/\\D/g,'')).filter(Boolean);
+  if(!expected || token.length!==expected.length || !timingSafeEqual(Buffer.from(token),Buffer.from(expected)) || !allowed.includes(adminPhone)) return res.status(401).json({error:'Unauthorized. Use the dashboard token and a registered admin phone number.'});
+  req.adminPhone=adminPhone;
   next();
 }
 app.get('/admin',admin,async(_req,res)=>res.type('html').send(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>ICEBACK AI Admin</title><style>body{font:16px system-ui;background:#08111f;color:#eff6ff;margin:30px}main{max-width:900px;margin:auto}section{background:#132239;padding:20px;border-radius:16px;margin:15px 0}button,input{padding:12px;margin:5px;border-radius:8px}button{background:#4eddf5;border:0;font-weight:bold}pre{white-space:pre-wrap}</style></head><body><main><h1>ICEBACK AI — Admin</h1><p>Pass your ADMIN_API_TOKEN as a Bearer token in the Authorization header or use the protected API endpoints.</p><section><h2>Plans and pending payments</h2><p>GET /admin/api/overview</p><pre id="data">Load overview using authenticated API client.</pre></section><section><h2>Approve a verified payment</h2><p>POST /admin/api/payments/:id/approve with JSON { "actor": "admin-number" }</p></section></main></body></html>`));
@@ -81,7 +84,7 @@ app.get('/admin/api/overview',admin,async(_req,res)=>{
  res.json({users:users.rows[0].total,activeSubscriptions:subs.rows[0].active,pendingPayments:pays.rows,plans:plans.rows});
 });
 app.post('/admin/api/payments/:id/approve',admin,express.json(),async(req,res)=>{
- try{const result=await activateSubscription(pool,{paymentId:Number(req.params.id),waId:req.body.waId,planCode:req.body.planCode,actor:req.body.actor||'admin'});res.json({ok:true,...result});}
+ try{const result=await activateSubscription(pool,{paymentId:Number(req.params.id),waId:req.body.waId,planCode:req.body.planCode,actor:req.adminPhone});res.json({ok:true,...result});}
  catch(e){res.status(400).json({error:e.message});}
 });
 app.post('/admin/api/payments/:id/reject',admin,async(req,res)=>{
