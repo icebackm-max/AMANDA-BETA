@@ -1,38 +1,32 @@
-# ICEBACK WHATSAPP AI — AMANDA-BETA
+# AMANDA CARE — public multilingual WhatsApp assistant
 
-Premium-style WhatsApp assistant owned by **ICEBACK MASTER TECH** (+263 788 377 887), built with Node.js 22, Baileys and Render.
+AMANDA CARE is the public-facing AI assistant built on the existing AMANDA-BETA WhatsApp connection. The existing linked WhatsApp account is retained; the configured owner number is +263 788 377 887.
 
-## Implemented features
-- QR pairing and optional phone-number pairing code.
-- Persistent WhatsApp session and JSON group settings on a Render disk.
-- Automatic reconnect handling and command routing.
-- Categorized branded menu and command help.
-- AMANDA AI integration through an OpenAI-compatible chat-completions endpoint.
-- Group admin tools: promote, demote, remove, tag all, group info, admins, close/open, invite/revoke, rename/description, polls and warnings.
-- Anti-link and welcome toggles with persisted settings.
-- Image-to-sticker and sticker-to-PNG conversion.
-- Weather, dictionary lookup, calculator, text tools, games, reactions and more.
-- Licensed music search links (not unauthorized copyrighted downloads).
-- Owner-only block/unblock controls. Remote code execution and bulk broadcast are intentionally disabled.
+## Current foundation
+- Existing Baileys pairing dashboard and persistent session.
+- Prefix commands remain available for administration and utility functions.
+- Direct messages can receive automatic AI replies without a prefix.
+- Direct image messages can be analyzed when the configured model supports image input.
+- Replies are instructed to match the sender's language, including English, Shona, Ndebele, Zulu, Swahili, French, Portuguese, Arabic, Chinese and Japanese.
+- Safety instructions cover scam prevention, sensitive credentials, health, legal and financial questions.
+- Group chats remain command-only by default to avoid unsolicited group replies.
 
-## Commands
-Use `!menu` to display the full current command list and `!helpme command` for usage. Prefix defaults to `!`.
+## Local setup
+1. Use Node.js 22.
+2. Copy .env.example to .env.
+3. Set AI_API_KEY and AI_MODEL in .env.
+4. Run npm install.
+5. Run npm run check and npm test.
+6. Run npm start and pair using the existing secure dashboard.
 
-## Local run
-1. Install Node.js 22.
-2. Copy `.env.example` to `.env`.
-3. Run `npm install`.
-4. Run `npm run check` and `npm test`.
-5. Run `npm start`; scan the QR in WhatsApp → Linked devices → Link a device.
+## Render configuration
+Set AI_AUTO_REPLY=true, AI_API_KEY, AI_MODEL and AI_BASE_URL in the Render service environment. Keep secrets out of GitHub. Keep the existing persistent disk mounted at /var/data so the WhatsApp authentication session survives restarts.
 
-For pairing-code mode, set `PAIRING_NUMBER` to your international number without punctuation. Otherwise leave it blank for QR pairing. Never share pairing codes or the `auth/` folder.
+The default AI endpoint is Google's OpenAI-compatible Gemini endpoint. Create a key at https://aistudio.google.com/apikey and select a currently available model that supports text and image input. Model availability and free-tier limits can change.
 
-## Render deployment
-Deploy this repository as a **Background Worker** using `render.yaml`. The Blueprint defines a persistent disk mounted at `/var/data`; authentication and group settings are stored there. A persistent disk and paid worker plan may require a Render payment method. Do not remove the disk if you want to retain the linked WhatsApp session.
+## Important scope and production requirements
+This commit establishes automatic text and image replies. It does not yet implement voice-note transcription/replies, real-time calling, video attachment retrieval/delivery, live web search, subscription enforcement, payment verification, automated receipts, or the admin billing dashboard. Those require their own provider integrations, database schema, verified webhooks and policy/eligibility checks; they must not be represented as active until implemented and tested.
 
-Optional Render environment variables: `AI_API_KEY` (secret), `AI_MODEL`, `AI_BASE_URL` (defaults to OpenAI-compatible `https://api.openai.com/v1`), and `PAIRING_NUMBER`. Keep secrets in Render Environment, never in GitHub.
+Baileys is an unofficial WhatsApp Web client. It is not the official WhatsApp Business Platform and does not provide a supported guarantee for WhatsApp voice calls. The existing personal WhatsApp account should not be assumed eligible for official Business Calling. If official calling is required, use an eligible WhatsApp Business Platform number and verify coexistence/calling availability before migrating. Do not disconnect the current linked account during setup.
 
-## Notes and limitations
-Baileys is an unofficial WhatsApp Web client, not the official WhatsApp Business Platform. WhatsApp compatibility and account access can change. Use a dedicated test account, obtain consent, avoid spam, and follow WhatsApp terms. Group actions require the bot to be a group admin. Anti-link deletes links from non-admin members only when the bot is an admin. Sticker conversion supports image messages and requires the worker's native image-processing dependency.
-
-The code and automated checks do not guarantee that WhatsApp will permit a session or that external AI/weather/dictionary services will always be available. Test pairing, group permissions and integrations on a private test group before wider use.
+Do not send unsolicited bulk messages. Broadcasts must be limited to users who have opted in and must respect WhatsApp messaging rules.
