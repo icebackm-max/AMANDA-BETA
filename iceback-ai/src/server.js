@@ -1,5 +1,8 @@
 import 'dotenv/config';
 import express from 'express';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
 import helmet from 'helmet';
 import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
 import pg from 'pg';
@@ -9,6 +12,7 @@ import {activateSubscription} from './billing.js';
 const {Pool}=pg;
 const app=express();
 const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.NODE_ENV==='production'?{rejectUnauthorized:false}:undefined});
+const schemaPath=path.join(path.dirname(fileURLToPath(import.meta.url)),'schema.sql');
 app.use(helmet({contentSecurityPolicy:false}));
 app.get('/health',(_req,res)=>res.json({ok:true,service:'ICEBACK AI'}));
 app.get('/webhook',(req,res)=>{
@@ -86,4 +90,6 @@ app.post('/admin/api/payments/:id/reject',admin,async(req,res)=>{
  res.json({ok:true});
 });
 const port=Number(process.env.PORT||3000);
+const schema=await readFile(schemaPath,'utf8');
+await pool.query(schema);
 app.listen(port,'0.0.0.0',()=>console.log('ICEBACK AI API listening on '+port));
