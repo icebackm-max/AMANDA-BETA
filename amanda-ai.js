@@ -29,7 +29,7 @@ export async function answerWithAI({ text = '', imageBuffer = null, mimeType = '
     return 'AMANDA CARE AI is being configured. Please try again later.';
   }
 
-  const base = (process.env.AI_BASE_URL || DEFAULT_BASE_URL).replace(/\\/+$/, '');
+  const base = (process.env.AI_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
   const response = await fetch(base + '/chat/completions', {
     method: 'POST',
     headers: {
