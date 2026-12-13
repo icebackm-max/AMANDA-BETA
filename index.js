@@ -2,10 +2,11 @@ import 'dotenv/config';
 import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import QRCode from 'qrcode';
-import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeysockets/baileys';
+import makeWASocket, { DisconnectReason, useMultiFileAuthState, downloadMediaMessage } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import qrcode from 'qrcode-terminal';
 import { PREFIX, getCommand, getGroupSettings, isOwnerMessage } from './commands.js';
+import { answerWithAI } from './amanda-ai.js';
 
 
 let activeSocket = null;
@@ -161,7 +162,35 @@ async function start() {
         } catch (error) { console.error('Anti-link handler failed:', error.message); }
       }
 
-      if (!body.startsWith(PREFIX)) continue;
+      if (!body.startsWith(PREFIX)) {
+        // Public AMANDA CARE auto-replies are enabled for direct chats only.
+        // Groups stay command-only to avoid unsolicited AI messages.
+        const rootMessage = msg.message?.ephemeralMessage?.message || msg.message?.viewOnceMessage?.message || msg.message?.viewOnceMessageV2?.message || msg.message;
+        const imageMessage = rootMessage?.imageMessage;
+        if (!isGroup && process.env.AI_AUTO_REPLY !== 'false' && (body || imageMessage)) {
+          try {
+            let imageBuffer = null;
+            if (imageMessage) {
+              imageBuffer = await downloadMediaMessage(msg, 'buffer', {}, {
+                logger,
+                reuploadRequest: sock.updateMediaMessage
+              });
+            }
+            const answer = await answerWithAI({
+              text: body,
+              imageBuffer,
+              mimeType: imageMessage?.mimetype || 'image/jpeg'
+            });
+            await sock.sendMessage(chat, { text: answer.slice(0, 4000) }, { quoted: msg });
+          } catch (error) {
+            console.error('AMANDA CARE auto-reply failed:', error.message);
+            await sock.sendMessage(chat, {
+              text: 'I am having trouble answering right now. Please try again shortly.'
+            }, { quoted: msg });
+          }
+        }
+        continue;
+      }
       const [rawName, ...args] = body.slice(PREFIX.length).trim().split(/\s+/);
       if (!rawName) continue;
       const command = getCommand(rawName);
